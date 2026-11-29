@@ -37,7 +37,7 @@ if [[ "$unit_changed" == true ]]; then
   # Check before touching the live unit. This can fail on an invalid target unit.
   sudo systemd-analyze verify "$tmp_unit" || die "systemd unit verification failed"
 fi
-npm_needed=false
+npm_needed=true
 if [[ -n "$(git diff --name-only "$old" "$target" -- src/server/package.json src/server/package-lock.json)" ]]; then
   npm_needed=true
   git cat-file -e "$target:src/server/package-lock.json" || die "target package-lock missing"
@@ -97,7 +97,29 @@ for ((i=1; i<=30; i++)); do
   if [[ "$response" == *'"status":"ok"'* || "$response" == *'"status": "ok"'* ]]; then healthy=true; break; fi
   sleep 1
 done
-[[ "$healthy" == true ]] || die "local API health check failed"
+[[ "$healthy" == true ]] || false
+# Reconcile the separate administrator service, including first installation.
+# Always install locked dependencies: common deployment may already have advanced HEAD.
+(cd src/admin-server && npm ci --omit=dev)
+admin_unit=/etc/systemd/system/xo-code-busters-admin.service
+admin_source=deploy/systemd/xo-code-busters-admin.service
+sudo systemd-analyze verify "$admin_source"
+if ! sudo cmp -s "$admin_source" "$admin_unit"; then
+  if sudo test -f "$admin_unit"; then
+    admin_backup="$(sudo mktemp /etc/systemd/system/xo-code-busters-admin.service.backup.XXXXXXXX)"
+    sudo cp "$admin_unit" "$admin_backup"
+  fi
+  sudo install -m 0644 "$admin_source" "$admin_unit"
+  sudo systemctl daemon-reload
+fi
+sudo systemctl enable xo-code-busters-admin.service
+sudo systemctl restart xo-code-busters-admin.service
+admin_healthy=false
+for ((i=1; i<=30; i++)); do
+  if curl -fsS --max-time 2 http://127.0.0.1:3001/api/health >/dev/null && curl -fsS --max-time 2 http://127.0.0.1:3001/ >/dev/null; then admin_healthy=true; break; fi
+  sleep 1
+done
+[[ "$admin_healthy" == true ]] || false
 trap - ERR INT TERM
 log "SUCCESS: $(git rev-parse HEAD)"
 log "Local API OK; public HTTPS and browser functionality not tested."

@@ -20,10 +20,11 @@ def render(plan):
         if not prefix:
             raise projects.InvalidConfig("root URL mapping is not supported")
         hosts.setdefault(item["host"], []).append((prefix, item))
-    if "sarajevo.jp" in hosts:
+    if {"sarajevo.jp", "admin.sarajevo.jp"} & hosts.keys():
         raise projects.InvalidConfig("XO main host is reserved")
     lines = [HEADER.rstrip(), "sarajevo.jp {",
-             "    reverse_proxy 127.0.0.1:3000", "}", ""]
+             "    reverse_proxy 127.0.0.1:3000", "}", "",
+             "admin.sarajevo.jp {", "    reverse_proxy 127.0.0.1:3001", "}", ""]
     for host, items in sorted(hosts.items()):
         lines.append(f"{host} {{")
         for prefix, item in sorted(items):

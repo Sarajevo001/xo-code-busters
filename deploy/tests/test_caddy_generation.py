@@ -74,6 +74,11 @@ class CaddyGenerationTests(unittest.TestCase):
             module.render([{"host": "sarajevo.jp", "path": "/test/",
                             "directory": "/tmp/test"}])
 
+    def test_admin_host(self):
+        self.assertIn("admin.sarajevo.jp {\n    reverse_proxy 127.0.0.1:3001\n}", module.render([]))
+        with self.assertRaises(module.projects.InvalidConfig):
+            module.render([{"host": "admin.sarajevo.jp", "path": "/test/", "directory": "/tmp/test"}])
+
     def test_empty_registry(self):
         text = module.render([])
         self.assertIn("sarajevo.jp {", text)
