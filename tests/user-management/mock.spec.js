@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
-const base = 'http://127.0.0.1:3100';
-const url = file => base + (file === 'src/client/mock.html' ? '/client/mock.html' : '/admin/');
+const base = 'http://127.0.0.1:3000';
+const admin = 'http://127.0.0.1:3001';
+const url = file => file === 'src/client/mock.html' ? base + '/client/mock.html' : admin + '/';
 test('general user registration, validation, settings and logout', async ({page}) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -107,10 +108,16 @@ test('admin navigation visibility follows login state', async ({page}) => {
   await expect(page.locator('nav')).toBeHidden();
 });
 
-test('preview exposes only mock resources', async ({request}) => {
-  for (const route of ['/docs/overview/roadmap.md','/.git/config','/api/health','/src/server/server.js','/admin-server/server.js']) {
+test('independent servers expose only intended resources', async ({request}) => {
+  for (const route of ['/docs/overview/roadmap.md','/.git/config','/src/server/server.js','/admin-server/server.js']) {
     expect((await request.get(base + route)).status()).toBe(404);
+    expect((await request.get(admin + route)).status()).toBe(503);
   }
-  expect((await request.get(base + '/admin/')).status()).toBe(200);
+  expect((await request.post(admin + '/api/users', {data:{}})).status()).toBe(503);
+  expect((await request.get(admin + '/')).status()).toBe(200);
   expect((await request.get(base + '/')).status()).toBe(200);
+  expect((await request.get(base + '/api/health')).status()).toBe(200);
+  expect((await request.get(admin + '/api/health')).status()).toBe(200);
+  expect((await request.get(base + '/apps/bird-shoot/')).status()).toBe(200);
+  expect((await request.get(base + '/apps/drawing/')).status()).toBe(200);
 });

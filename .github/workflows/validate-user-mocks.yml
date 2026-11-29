@@ -2,7 +2,8 @@ name: Validate user management mocks
 on:
   push:
     paths:
-      - 'src/mock-preview/**'
+      - 'src/server/**'
+      - 'src/admin-server/**'
       - 'src/client/**'
       - 'src/public/js/user-mock.js'
       - 'src/admin-client/**'
@@ -20,13 +21,19 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
+      - run: npm ci --prefix src/server --omit=dev
+      - run: npm ci --prefix src/admin-server --omit=dev
       - run: |
-          node src/mock-preview/server.js &
-          preview=$!
-          trap 'kill "$preview"' EXIT
-          for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:3100/ >/dev/null; then break; fi
-            sleep 1
+          node src/server/server.js &
+          general=$!
+          node src/admin-server/server.js &
+          admin=$!
+          trap 'kill "$general" "$admin"' EXIT
+          for port in 3000 3001; do
+            for i in {1..30}; do
+              if curl -fsS http://127.0.0.1:$port/api/health; then break; fi
+              sleep 1
+            done
+            curl -fsS http://127.0.0.1:$port/api/health
           done
-          curl -fsS http://127.0.0.1:3100/ >/dev/null
           npx playwright test tests/user-management/mock.spec.js --workers=1
