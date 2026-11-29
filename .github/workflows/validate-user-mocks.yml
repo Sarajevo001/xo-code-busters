@@ -2,6 +2,7 @@ name: Validate user management mocks
 on:
   push:
     paths:
+      - 'deploy/**'
       - 'src/server/**'
       - 'src/admin-server/**'
       - 'src/client/**'

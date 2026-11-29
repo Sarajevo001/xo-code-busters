@@ -45,6 +45,13 @@ fi
 # Allow interactive sudo authentication once, before changing any state.
 sudo -v || die "sudo authorization failed"
 backup=""
+admin_backup=""
+admin_unit_installed=false
+admin_was_active=false
+admin_was_enabled=false
+admin_unit=/etc/systemd/system/xo-code-busters-admin.service
+if systemctl is-active --quiet xo-code-busters-admin.service; then admin_was_active=true; fi
+if systemctl is-enabled --quiet xo-code-busters-admin.service; then admin_was_enabled=true; fi
 updated=false
 unit_installed=false
 cleanup() { rm -f "$tmp_unit"; }
@@ -67,6 +74,13 @@ rollback() {
   if [[ "$updated" == true || "$unit_installed" == true ]]; then
     sudo systemctl restart "$SERVICE" || log "WARNING: restart failed"
   fi
+  if [[ "$admin_unit_installed" == true ]]; then
+    sudo systemctl stop xo-code-busters-admin.service || log "WARNING: admin stop failed"
+    if [[ "$admin_was_enabled" == false ]]; then sudo systemctl disable xo-code-busters-admin.service || log "WARNING: admin disable failed"; fi
+    if [[ -n "$admin_backup" ]]; then sudo cp "$admin_backup" "$admin_unit" || log "WARNING: admin unit restore failed"; else sudo rm -f "$admin_unit" || log "WARNING: admin unit removal failed"; fi
+    sudo systemctl daemon-reload || log "WARNING: admin daemon-reload failed"
+  fi
+  if [[ "$admin_was_active" == true ]]; then sudo systemctl restart xo-code-busters-admin.service || log "WARNING: admin restart failed"; fi
   cleanup
   log "Recovery is not verified. Inspect service health before further changes."
   exit "$rc"
@@ -109,6 +123,7 @@ if ! sudo cmp -s "$admin_source" "$admin_unit"; then
     admin_backup="$(sudo mktemp /etc/systemd/system/xo-code-busters-admin.service.backup.XXXXXXXX)"
     sudo cp "$admin_unit" "$admin_backup"
   fi
+  admin_unit_installed=true
   sudo install -m 0644 "$admin_source" "$admin_unit"
   sudo systemctl daemon-reload
 fi
