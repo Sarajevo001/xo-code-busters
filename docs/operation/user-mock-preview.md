@@ -21,3 +21,7 @@ bash deploy/deploy.sh
 - 管理API・非公開ファイルの拒否、両ヘルスチェック
 
 CIはHTTPで両Expressの操作・公開境界とCaddy生成を確認する。VPS、DNS、HTTPS、systemd実機動作は別途判定する。
+
+## 2026-11-29 実機確認記録
+
+b4a35f1を共通デプロイで配備。両サービスのローカルヘルス成功、Caddy反映をログで確認。ムームーDNSに admin のAレコード（既存sarajevo.jpと同じVPS IPv4）を追加。DNSエラーからTLSエラーへ変化後、両サイトのHTTPS表示、一般ログイン画面遷移、管理者仮ログイン・一覧表示をスマートフォンで確認。TLSエラーの詳細原因は未検証。全操作・全回帰・復旧動作は未確認。npm auditは各Expressで中1件・高1件を報告し、調査・対応判断を継続する。
