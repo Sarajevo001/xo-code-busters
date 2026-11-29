@@ -4,14 +4,14 @@
 
 ## VPS反映（承認後）
 
-既存の共通デプロイでCaddyとGitを同期し、既存の本体専用手順で両Expressを起動する。DNSの admin.sarajevo.jp がVPSを指すこと、sudo権限を事前確認する。
+共通デプロイを一度実行する。Git同期、講座更新、一般・管理者Expressの独立した更新処理、Caddy適用の順に実行する。DNSの admin.sarajevo.jp がVPSを指すこと、sudo権限を事前確認する。
 
 ```bash
 cd /srv/GitHub/Sarajevo001/xo-code-busters
-bash deploy/deploy.sh && bash deploy/deploy-xo.sh
+bash deploy/deploy.sh
 ```
 
-共通デプロイは追跡ファイルを上書きする。両工程は原子的ではない。初回管理者起動まで管理者URLは一時的に502となり得る。異常時は追加操作を止め、ログとユニットのバックアップを確認する。管理者サービスの自動復旧は未保証。
+共通デプロイは追跡ファイルを上書きする。全工程は原子的ではない。Expressのローカル確認成功後にCaddyを適用する。個別デプロイの外部コマンドは未提供。異常時は追加操作を止め、ログとユニットのバックアップを確認する。管理者サービスの自動復旧は未保証。
 
 ## 確認
 
