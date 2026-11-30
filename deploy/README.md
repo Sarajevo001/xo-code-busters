@@ -38,3 +38,7 @@ VPS実機でのOS主体分離は未確認。DB側の実行主体、専用デー�
 - 作業ブランチ `42fc49bf77a9599246790b6345b4d63026272771` の [run 46421849319](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46421849319)：単体13件・結合22件成功、実systemd試験はランナーに /usr/bin/node がなく失敗。
 - 修正後 `20456a2566021ee2475bae9ee1bdbdbf8f89e31a` の [run 46421928709](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46421928709)：単体13件・結合22件成功。実systemd試験で初回・再実行とも両サービスのhealth、PID実効UID/GIDの分離、専用グループ、ProtectSystem=strict、マウントのro、主要静的資材の応答を確認。これはUbuntu CIランナーでの結果でありDebian VPSでの実績ではない。
 - 最終統合対象とmainのCIは該当する完全SHAのActions結果を照合する。VPSへの適用前にmainのCI成功を確認する。
+
+## VPS初回適用時のPATH不具合（2026-11-30）
+
+main `e40fd120ff6415437a6e1a8440d868bb4acee389` のVPS実行はGit同期成功後、一般ユーザーのPATHに groupadd が見つからず停止した（ユーザー提供端末ログ）。OSユーザー作成・サービス更新・Caddy適用には到達していない。管理用コマンドは通常ユーザーのPATH検査から除外し、必要時だけ sudo 経由で /usr/sbin の絶対パスを検査・実行する。管理用PATHを持たない共通窓口の模擬回帰試験と実systemd試験を追加・更新した。旧スクリプトが自己更新前にも停止する場合に限り、通常ユーザーで `PATH="$PATH:/usr/sbin:/sbin" bash deploy/deploy.sh` を実行して更新する。rootでデプロイしない。VPS再試験は未実施。

@@ -11,11 +11,22 @@ general_uid="$(id -u xo-code-busters)"
 general_gid="$(id -g xo-code-busters)"
 [[ "$general_uid" != 0 && "$(id -gn xo-code-busters)" == xo-code-busters ]] ||
   identity_error "legacy general account must have its own non-root identity"
+# Debian administrative commands need not be on the deployment user's PATH.
+group_missing=false
+user_missing=false
 if ! getent group xo-code-busters-admin >/dev/null; then
-  sudo groupadd --system xo-code-busters-admin
+  group_missing=true
+  sudo test -x /usr/sbin/groupadd || identity_error "/usr/sbin/groupadd is unavailable to sudo"
 fi
 if ! getent passwd xo-code-busters-admin >/dev/null; then
-  sudo useradd --system --gid xo-code-busters-admin --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin xo-code-busters-admin
+  user_missing=true
+  sudo test -x /usr/sbin/useradd || identity_error "/usr/sbin/useradd is unavailable to sudo"
+fi
+if [[ "$group_missing" == true ]]; then
+  sudo /usr/sbin/groupadd --system xo-code-busters-admin
+fi
+if [[ "$user_missing" == true ]]; then
+  sudo /usr/sbin/useradd --system --gid xo-code-busters-admin --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin xo-code-busters-admin
 fi
 admin_uid="$(id -u xo-code-busters-admin)"
 admin_gid="$(id -g xo-code-busters-admin)"

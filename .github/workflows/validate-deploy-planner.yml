@@ -39,6 +39,8 @@ jobs:
           sudo useradd --system --gid xo-code-busters --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin xo-code-busters
           cd "$root"
           export XO_DEPLOY_SELF_UPDATED=1 XO_DEPLOY_LOCK_HELD=1
+          export PATH="$(dirname "$(command -v npm)"):/usr/bin:/bin"
+          if command -v groupadd || command -v useradd; then echo 'Unexpected administrative command in restricted PATH' >&2; exit 1; fi
           bash deploy/deploy-xo.sh
           admin_uid="$(id -u xo-code-busters-admin)"
           admin_gid="$(id -g xo-code-busters-admin)"

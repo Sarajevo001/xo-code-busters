@@ -1,5 +1,6 @@
 """Exercise the existing internal deployment script with fake system commands."""
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -34,11 +35,21 @@ id)
         -gn|-Gn) echo xo-code-busters;;
         *) exit 2;;
         esac
+    elif [[ "$1" == -u && -z "$2" ]]; then echo 101;
     else exit 2; fi;;
+git)
+    case "$3" in
+    rev-parse) echo "$DEPLOY_ROOT";;
+    branch) echo main;;
+    remote) echo https://github.com/Sarajevo001/xo-code-busters;;
+    fetch|reset) ;;
+    *) exit 2;;
+    esac;;
 sudo)
     case "$1" in
-    groupadd) touch "$LOG.group";;
-    useradd) touch "$LOG.passwd";;
+    /usr/sbin/groupadd) touch "$LOG.group";;
+    /usr/sbin/useradd) touch "$LOG.passwd";;
+    test) if [[ "$2" == -x && "$3" == "$MISSING_TOOL" ]]; then exit 1; fi;;
     -u) if [[ "$FAIL_ACCESS" == "$2" ]]; then exit 1; fi;;
     systemctl) if [[ "$2" == restart && "$3" == xo-code-busters.service && "$FAIL_USER" == 1 ]]; then exit 1; fi;;
     esac;;
@@ -106,6 +117,50 @@ class ServiceDeploymentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("groupadd --system", lines)
         self.assertNotIn("useradd --system", lines)
+
+    def test_missing_privileged_command_stops_before_creation(self):
+        result, lines = self.execute(MISSING_ADMIN="1", MISSING_TOOL="/usr/sbin/useradd")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("/usr/sbin/useradd is unavailable", result.stderr)
+        self.assertNotIn("groupadd --system", lines)
+        self.assertNotIn("useradd --system", lines)
+        self.assertNotIn("systemctl", lines)
+
+    def test_public_entry_without_administrative_path(self):
+        if os.geteuid() == 0:
+            self.skipTest("deployment deliberately rejects root")
+        root = self.path / "checkout"
+        (root / "deploy").mkdir(parents=True)
+        for name in ("deploy.sh", "deploy-xo.sh", "projects.json"):
+            shutil.copyfile(ROOT / "deploy" / name, root / "deploy" / name)
+        for name in ("deploy_projects.py", "apply_caddy.py"):
+            (root / "deploy" / name).touch()
+        for directory in ("src/server", "src/admin-server"):
+            (root / directory).mkdir(parents=True)
+        for name in ("bash", "dirname", "basename", "cut", "grep", "tr", "touch"):
+            (self.path / name).symlink_to(shutil.which(name))
+        for name in ("git", "flock", "caddy", "python3", "systemd-analyze", "cmp", "mktemp", "install"):
+            target = self.path / name
+            target.write_text(FAKE)
+            target.chmod(0o755)
+        env = dict(self.env, PATH=str(self.path), DEPLOY_ROOT=str(root),
+                   TMPDIR=str(self.path), MISSING_ADMIN="1")
+        env.pop("XO_DEPLOY_SELF_UPDATED")
+        env.pop("XO_DEPLOY_LOCK_HELD")
+        probe = subprocess.run(["/bin/bash", "-c",
+                                "if command -v groupadd || command -v useradd; then exit 1; fi"],
+                               env=env, capture_output=True, text=True)
+        self.assertEqual(probe.returncode, 0, probe.stdout)
+        result = subprocess.run(["/bin/bash", str(root / "deploy/deploy.sh")],
+                                env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = self.log.read_text()
+        self.assertIn("fetch --no-tags origin main", lines)
+        self.assertIn("reset --hard FETCH_HEAD", lines)
+        self.assertIn("/usr/sbin/groupadd --system", lines)
+        self.assertIn("/usr/sbin/useradd --system", lines)
+        self.assertIn("apply_caddy.py", lines)
+        self.assertLess(lines.index("reset --hard FETCH_HEAD"), lines.index("groupadd --system"))
 
     def test_shared_uid_rejected(self):
         result, lines = self.execute(SHARED_UID="1")
