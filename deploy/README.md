@@ -31,3 +31,10 @@ deploy/deploy-xo.sh は共通窓口から呼び出される内部処理であり
 VPS実機でのOS主体分離は未確認。DB側の実行主体、専用データ権限、接続ロールはDB導入工程で確認する。依存関係監査警告は既存の保留事項であり、今回のOS主体分離の範囲外。
 
 詳細は [共通デプロイ](COMMON_DEPLOY.md) と [システム構成設計](../docs/specification/user-management-architecture.md) を参照。
+
+## CI実行証跡（2026-11-30）
+
+- 基点 `776aec75faa58b47338223574a0eb3b7f3cfac89` の [run 46420300383](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46420300383)：実ユーザーを参照していた模擬コマンドテストが失敗。
+- 作業ブランチ `42fc49bf77a9599246790b6345b4d63026272771` の [run 46421849319](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46421849319)：単体13件・結合22件成功、実systemd試験はランナーに /usr/bin/node がなく失敗。
+- 修正後 `20456a2566021ee2475bae9ee1bdbdbf8f89e31a` の [run 46421928709](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46421928709)：単体13件・結合22件成功。実systemd試験で初回・再実行とも両サービスのhealth、PID実効UID/GIDの分離、専用グループ、ProtectSystem=strict、マウントのro、主要静的資材の応答を確認。これはUbuntu CIランナーでの結果でありDebian VPSでの実績ではない。
+- 最終統合対象とmainのCIは該当する完全SHAのActions結果を照合する。VPSへの適用前にmainのCI成功を確認する。
