@@ -40,6 +40,10 @@ deploy_service() (
   }
   sudo systemd-analyze verify "$source"
   (cd "$directory" && npm ci --omit=dev)
+  # Verify access as the actual runtime identity before touching the unit.
+  sudo -u "$account" test -r "$PWD/$directory/server.js"
+  sudo -u "$account" test -x "$PWD/$directory"
+  sudo -u "$account" test -r "$PWD/$directory/node_modules/express/package.json"
   trap recover ERR
   trap 'false' INT TERM
   if ! sudo cmp -s "$source" "$unit"; then
@@ -60,6 +64,7 @@ deploy_service() (
       pid="$(systemctl show --property=MainPID --value "$service")"
       [[ "$pid" =~ ^[1-9][0-9]*$ ]]
       [[ "$(ps -o euid= -p "$pid" | tr -d " ")" == "$(id -u "$account")" ]]
+      [[ "$(ps -o egid= -p "$pid" | tr -d " ")" == "$(id -g "$account")" ]]
       echo "Local health and process UID OK: $service"
       exit 0
     fi
