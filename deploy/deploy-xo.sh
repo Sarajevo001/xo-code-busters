@@ -5,9 +5,21 @@ set -Eeuo pipefail
   echo "Run bash deploy/deploy.sh instead." >&2; exit 1;
 }
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# Provision the dedicated administrator identity without modifying the legacy user.
+if ! getent group xo-code-busters-admin >/dev/null; then
+  sudo groupadd --system xo-code-busters-admin
+fi
+if ! getent passwd xo-code-busters-admin >/dev/null; then
+  sudo useradd --system --gid xo-code-busters-admin --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin xo-code-busters-admin
+fi
+[[ "$(id -u xo-code-busters-admin)" != "$(id -u xo-code-busters)" ]]
+[[ "$(id -g xo-code-busters-admin)" != "$(id -g xo-code-busters)" ]]
+[[ "$(id -gn xo-code-busters-admin)" == xo-code-busters-admin ]]
+[[ "$(id -Gn xo-code-busters-admin)" == xo-code-busters-admin ]]
+[[ "$(getent passwd xo-code-busters-admin | cut -d: -f7)" == /usr/sbin/nologin ]]
 deploy_service() (
   set -Eeuo pipefail
-  local directory="$1" service="$2" port="$3" page="$4"
+  local directory="$1" service="$2" port="$3" page="$4" account="$5"
   local source="deploy/systemd/$service" unit="/etc/systemd/system/$service"
   local backup="" changed=false active=false enabled=false
   systemctl is-active --quiet "$service" && active=true
@@ -41,18 +53,21 @@ deploy_service() (
   fi
   sudo systemctl enable "$service"
   sudo systemctl restart "$service"
-  local i
+  local i pid
   for ((i=1; i<=30; i++)); do
     if curl -fsS --max-time 2 "http://127.0.0.1:$port/api/health" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' &&
        curl -fsS --max-time 2 "http://127.0.0.1:$port$page" >/dev/null; then
-      echo "Local health OK: $service"
+      pid="$(systemctl show --property=MainPID --value "$service")"
+      [[ "$pid" =~ ^[1-9][0-9]*$ ]]
+      [[ "$(ps -o euid= -p "$pid" | tr -d " ")" == "$(id -u "$account")" ]]
+      echo "Local health and process UID OK: $service"
       exit 0
     fi
     sleep 1
   done
   false
 )
-deploy_user() { deploy_service src/server xo-code-busters.service 3000 /client/mock.html; }
-deploy_admin() { deploy_service src/admin-server xo-code-busters-admin.service 3001 /; }
+deploy_user() { deploy_service src/server xo-code-busters.service 3000 /client/mock.html xo-code-busters; }
+deploy_admin() { deploy_service src/admin-server xo-code-busters-admin.service 3001 / xo-code-busters-admin; }
 deploy_user
 deploy_admin
