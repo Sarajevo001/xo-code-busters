@@ -4,8 +4,8 @@ After=network.target
 
 [Service]
 Type=simple
-User=xo-code-busters
-Group=xo-code-busters
+User=xo-code-busters-admin
+Group=xo-code-busters-admin
 WorkingDirectory=/srv/GitHub/Sarajevo001/xo-code-busters/src/admin-server
 Environment=NODE_ENV=production
 Environment=ADMIN_HOST=127.0.0.1
@@ -14,6 +14,8 @@ ExecStart=/usr/bin/node /srv/GitHub/Sarajevo001/xo-code-busters/src/admin-server
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
