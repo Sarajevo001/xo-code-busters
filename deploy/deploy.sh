@@ -12,7 +12,7 @@ if [[ "${EUID}" -eq 0 ]]; then
   printf 'ERROR: run as the normal deployment user, not root.\n' >&2
   exit 1
 fi
-for command in python3 git flock caddy sudo npm curl systemctl systemd-analyze cmp mktemp install; do
+for command in python3 git flock caddy sudo npm curl systemctl systemd-analyze cmp mktemp install getent groupadd useradd id cut ps tr; do
   if ! command -v "$command" >/dev/null 2>&1; then
     printf 'ERROR: required command not found: %s\n' "$command" >&2
     exit 1
