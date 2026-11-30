@@ -12,6 +12,8 @@ Restart=on-failure
 RestartSec=5
 Environment=NODE_ENV=production
 NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
