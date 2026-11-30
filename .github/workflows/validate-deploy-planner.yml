@@ -25,3 +25,35 @@ jobs:
         run: python3 -m unittest discover -s deploy/tests -p 'test_*.py' -v
       - name: Validate registry syntax
         run: python3 -c "import json; from pathlib import Path; json.loads(Path('deploy/projects.json').read_text(encoding='utf-8'))"
+      - name: Run real service identity deployment on disposable runner
+        run: |
+          root=/srv/GitHub/Sarajevo001/xo-code-busters
+          sudo install -d -m 0755 -o "$(id -un)" "$root"
+          git archive HEAD | tar -x -C "$root"
+          sudo groupadd --system xo-code-busters
+          sudo useradd --system --gid xo-code-busters --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin xo-code-busters
+          cd "$root"
+          export XO_DEPLOY_SELF_UPDATED=1 XO_DEPLOY_LOCK_HELD=1
+          bash deploy/deploy-xo.sh
+          admin_uid="$(id -u xo-code-busters-admin)"
+          admin_gid="$(id -g xo-code-busters-admin)"
+          bash deploy/deploy-xo.sh
+          test "$admin_uid" = "$(id -u xo-code-busters-admin)"
+          test "$admin_gid" = "$(id -g xo-code-busters-admin)"
+          id xo-code-busters
+          id xo-code-busters-admin
+          for service in xo-code-busters.service xo-code-busters-admin.service; do
+            systemctl show "$service" -p User -p Group -p MainPID -p ProtectSystem -p NoNewPrivileges
+            test "$(systemctl show "$service" -p ProtectSystem --value)" = strict
+            pid="$(systemctl show "$service" -p MainPID --value)"
+            sudo nsenter -t "$pid" -m findmnt -T "$root" -n -o OPTIONS | grep -E '(^|,)ro(,|$)'
+          done
+          curl -fsS http://127.0.0.1:3000/client/mock.html >/dev/null
+          curl -fsS http://127.0.0.1:3000/js/user-mock.js >/dev/null
+          curl -fsS http://127.0.0.1:3001/ >/dev/null
+          curl -fsS http://127.0.0.1:3001/app.js >/dev/null
+          curl -fsS http://127.0.0.1:3001/styles.css >/dev/null
+      - name: Service diagnostics
+        if: failure()
+        run: |
+          sudo journalctl -u xo-code-busters.service -u xo-code-busters-admin.service --no-pager -n 100 || true

@@ -1,6 +1,6 @@
 # XO-Code Busters 開発ロードマップ
 
-最終更新：2026-11-29
+最終更新：2026-11-30
 
 ## 1. 目的
 
@@ -135,6 +135,8 @@ xo-code-busters/
 - 2026-10-21：ユーザー・管理者の画面モック追加（[一般ユーザー](https://github.com/Sarajevo001/xo-code-busters/commit/b6521dbeee0e5627628b1c8f96150b5412904b3c)、[管理者](https://github.com/Sarajevo001/xo-code-busters/commit/2f21db688728b683bf171d23de4e2b3bd11d89c9)）。管理者サーバー・共通ライブラリの骨組み追加（未公開）。
 
 - 2026-11-29：共通デプロイ統合（b4a35f1）、両Expressのローカルヘルス成功、Caddy設定反映、ムームーDNSへのadmin Aレコード追加、両サイトのHTTPS表示、一般ログイン画面遷移と管理者仮ログイン・一覧表示を実機確認。全画面実機操作・既存機能の今回の全回帰・復旧動作は未確認。npm audit警告（各Expressで中1件・高1件）は本実装・公開前に調査し対応判断する。
+
+- 2026-11-30：一般系・管理系のOS実行主体分離を設計・実装。DBは標準 postgres を使用する設計のみ（導入・アカウント作成は後続工程）。基点 `776aec75faa58b47338223574a0eb3b7f3cfac89` の [デプロイCI](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46420300383) は既存の模擬テストが実OSユーザーを参照し失敗（13単体成功、18結合中1エラー）。[画面CI](https://github.com/Sarajevo001/xo-code-busters/actions/runs/46420300318) は6件成功。修正後のCI結果は対象コミットのActionsを参照。VPS実機への適用および実行主体の分離確認は未完了。
 
 ## 9. 今後の開発ロードマップ
 
