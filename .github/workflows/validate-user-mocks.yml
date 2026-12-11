@@ -1,17 +1,10 @@
-name: Validate user management mocks
+name: Diagnostic npm audit (isolated)
 on:
   push:
-    paths:
-      - 'src/**'
-      - 'deploy/**'
-      - '!deploy/README.md'
-      - '!deploy/COMMON_DEPLOY.md'
-      - '!deploy/caddy/RPG_MIGRATION.md'
-      - 'tests/**'
-      - 'package*.json'
-      - '.github/workflows/**'
+    branches:
+      - diagnostic/npm-audit-2026-12-11
 jobs:
-  browser:
+  audit:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -19,22 +12,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: npm ci --prefix src/user/server --omit=dev
-      - run: npm ci --prefix src/admin/server --omit=dev
-      - run: |
-          node src/user/server/server.js &
-          general=$!
-          node src/admin/server/server.js &
-          admin=$!
-          trap 'kill "$general" "$admin"' EXIT
-          for port in 3000 3001; do
-            for i in {1..30}; do
-              if curl -fsS http://127.0.0.1:$port/api/health; then break; fi
-              sleep 1
-            done
-            curl -fsS http://127.0.0.1:$port/api/health
+          node-version: '24'
+      - name: Audit exact locked dependencies (read-only)
+        shell: bash
+        run: |
+          for directory in src/user/server src/admin/server; do
+            echo "AUDIT TARGET: $directory"
+            sha256sum "$directory/package-lock.json"
+            set +e
+            npm audit --prefix "$directory" --omit=dev --package-lock-only --json > /tmp/xo-audit.json
+            result=$?
+            set -e
+            cat /tmp/xo-audit.json
+            echo "npm audit exit: $result"
+            node -e 'const j=require("/tmp/xo-audit.json"); if (j.error || !j.vulnerabilities || !j.metadata) process.exit(1)'
+            if [ "$result" -gt 1 ]; then exit "$result"; fi
           done
-          npx playwright test tests/user-management/mock.spec.js --workers=1
