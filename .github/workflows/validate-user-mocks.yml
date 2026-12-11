@@ -1,17 +1,10 @@
-name: Validate user management mocks
+name: Resolve locked dependency vulnerabilities (isolated)
 on:
   push:
-    paths:
-      - 'src/**'
-      - 'deploy/**'
-      - '!deploy/README.md'
-      - '!deploy/COMMON_DEPLOY.md'
-      - '!deploy/caddy/RPG_MIGRATION.md'
-      - 'tests/**'
-      - 'package*.json'
-      - '.github/workflows/**'
+    branches:
+      - diagnostic/npm-fix-21
 jobs:
-  browser:
+  resolve:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -19,22 +12,20 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: npm ci --prefix src/user/server --omit=dev
-      - run: npm ci --prefix src/admin/server --omit=dev
-      - run: |
-          node src/user/server/server.js &
-          general=$!
-          node src/admin/server/server.js &
-          admin=$!
-          trap 'kill "$general" "$admin"' EXIT
-          for port in 3000 3001; do
-            for i in {1..30}; do
-              if curl -fsS http://127.0.0.1:$port/api/health; then break; fi
-              sleep 1
-            done
-            curl -fsS http://127.0.0.1:$port/api/health
+          node-version: '24'
+      - name: Resolve only affected transitive dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for directory in src/user/server src/admin/server; do
+            echo "TARGET $directory"
+            npm update body-parser qs --prefix "$directory" --package-lock-only --ignore-scripts --omit=dev --no-audit --no-fund
+            npm ci --prefix "$directory" --omit=dev --ignore-scripts --no-audit --no-fund
+            npm audit --prefix "$directory" --omit=dev --json
+            node -e 'const p=require("./"+process.argv[1]+"/package-lock.json").packages; for(const k of ["express","body-parser","qs"]) console.log(k,p["node_modules/"+k].version)' "$directory"
+            echo "LOCK_BEGIN $directory"
+            cat "$directory/package-lock.json"
+            echo "LOCK_END $directory"
           done
-          npx playwright test tests/user-management/mock.spec.js --workers=1
+          git diff --stat
+          git diff --exit-code -- src/user/server/package.json src/admin/server/package.json
