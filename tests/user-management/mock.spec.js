@@ -138,3 +138,15 @@ test('independent servers expose only intended resources', async ({request}) => 
   expect((await request.get(admin + '/js/user-mock.js')).status()).toBe(503);
   expect((await request.get(admin + '/apps/bird-shoot/')).status()).toBe(503);
 });
+
+test('general JSON API accepts valid requests and rejects invalid JSON', async ({request}) => {
+  const response = await request.post(base + '/api/hello', {data: {name: 'Regression'}});
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({message: 'Hello, Regression'});
+  const invalid = await request.post(base + '/api/hello', {
+    headers: {'Content-Type': 'application/json'},
+    data: '{"name":'
+  });
+  expect(invalid.status()).toBe(400);
+  expect((await request.get(base + '/api/health')).status()).toBe(200);
+});

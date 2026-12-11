@@ -24,6 +24,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm ci --prefix src/user/server --omit=dev
       - run: npm ci --prefix src/admin/server --omit=dev
+      - name: Audit production dependencies
+        run: |
+          npm audit --prefix src/user/server --omit=dev --audit-level=moderate
+          npm audit --prefix src/admin/server --omit=dev --audit-level=moderate
       - run: |
           node src/user/server/server.js &
           general=$!
