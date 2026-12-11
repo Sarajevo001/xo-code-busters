@@ -12,7 +12,7 @@
 
 規約正本：管理規程1.3.0、運用仕様1.6.0、共通標準1.15.0、JavaScript規約1.7.0、CI・統合検証標準1.0.0、XO固有規約1.0.0（[作業遂行・検証規約](../../standards/projects/xo-code-busters.md)）。RPGは全5版を採用済み。CHG-000021は採番修正のみ。CHG-000022で外部模擬接続と内部品質の境界を明確化し、RPG側も1.11.0を採用済み。
 
-共通デプロイ：`bash deploy/deploy.sh` による静的公開v1の通常運用機構を完成とした。[完成判定と未確認範囲](../../deploy/COMMON_DEPLOY.md)を参照。RPG教材は作成者全編確認により制作の区切りを完了。開催準備・時間実測は別工程。
+共通デプロイ：静的公開v1の通常運用機構を完成とした。現在は承認済み完全SHAを指定する[共通デプロイ手順](../../deploy/README.md)を使用する。[完成判定と未確認範囲](../../deploy/COMMON_DEPLOY.md)を参照。RPG教材は作成者全編確認により制作の区切りを完了。開催準備・時間実測は別工程。
 
 完了事項：
 
@@ -81,7 +81,7 @@ KAGOYA VPS（Debian）
 
 管理者向け `admin.sarajevo.jp` は独立Express `127.0.0.1:3001` でHTTPS公開済み（モックのみ）。DBは2026-12-10にPostgreSQLを正式採用（[選定記録](../decisions/database-product-selection-2026-12-10.md)）。未導入。論理分離し、将来の物理分離に対応する。
 
-静的講座は `demo.sarajevo.jp` の登録経路でGitチェックアウトの公開専用ディレクトリを直接配信する。共通玄関は `/` のみ。通常更新は `bash deploy/deploy.sh` に統合済み。両Expressの更新処理は内部で分離する。GitHub への push だけで自動デプロイされる構成とはしていません。
+静的講座は `demo.sarajevo.jp` の登録経路でGitチェックアウトの公開専用ディレクトリを直接配信する。共通玄関は `/` のみ。通常更新は承認済みSHAを指定する共通窓口（[現行手順](../../deploy/README.md)）に統合済み。両Expressの更新処理は内部で分離する。GitHub への push だけで自動デプロイされる構成とはしていません。
 
 ## 5. 採用技術・今後の候補
 
@@ -115,7 +115,7 @@ xo-code-busters/
 └── standards/
 ```
 
-配置改訂は[設計判断記録](../decisions/application-layout-2026-12-11.md)を参照。新配置のVPS適用と公開安全性検証は別途実施する。個別アプリは `src/user/public/apps` に配置する。
+配置改訂は[設計判断記録](../decisions/application-layout-2026-12-11.md)を参照。GitHub反映と対象SHAのCIは合格。新配置のVPS適用と公開安全性検証（#15）は未完了。npm依存のDoS脆弱性（#21）を解消してから配備に進む。個別アプリは `src/user/public/apps` に配置する。
 
 ## 7. 公開・セキュリティ方針
 

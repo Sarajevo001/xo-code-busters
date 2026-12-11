@@ -48,3 +48,11 @@ Issue #17・#18・#19、CHG-000027、承認記録 #20。ユーザー承認「良
 | 公開安全性 #15 | 公開URLから想定資材を取得し、非公開領域・他系統の代表パスは取得不能（一般系404、管理系503、講座系は存在しない経路として拒否）。代表ファイルの内容を外部に出力せずHTTP応答を記録。実機の公開ルートとシンボリックリンク・別名配信経路を確認 | 非公開資材を取得できる、ネットワークや実機・設定の確認不能 |
 
 CIは対象コミット毎の必要な全テスト。VPSの検証は今回変更する構成とC-1005の代表経路を対象とする。失敗時は原因を調べて修正後に再実行する。規約適合の判定不能を合格とせず依存工程を停止する。実機証跡はdeploy/README.md及びIssue #15に残す。npm監査の具体的な脆弱性の詳細は未取得であり、依存更新を今回の配置変更に含めない。
+
+## 6. GitHub反映・検証結果（2026-12-11）
+
+- 規約改訂 CHG-000027: d61c7791cd24c34583fa4d501e1072433f21bc3e。6ファイルを確定マニフェストSHA-256 f702d183744624496fa7e39b0d8664d6952b71b8b931f14fb65c25d0b25c146e と照合。承認原文・変更ID・親・treeを確認。
+- 実装・設計・検証の対象SHA 8142a3dffdb5d3ed30044ed7c325d4a084be16aa。作業ブランチから非強制fast-forwardでmainへ統合し、main HEAD・tree一致（686d795c0d7728dc3b669f539367c6b80caea229）を確認。25移動のうち21ファイルが元のblobと同一、変更4ファイルはサーバーのパス変更と非公開READMEの整合。旧追跡パスなし、Git treeにsymlinkなし。
+- 作業ブランチ CI [48752481316](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752481316)、[48752481424](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752481424) とmain CI [48752697770](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697770)、[48752697733](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697733) は対象同一SHAですべて成功。単体13・結合24・画面6、SHA不一致時の停止、実systemd初回と再実行、両サービスの実効UID/GID、Git作業ツリーのro、公開境界テストを確認した。Ubuntu CIランナーでの実績でありVPS実機の合格ではない。
+- CI警告の詳細は診断専用ブランチ c5809ca9b1d0f120b92e57dfae554cc11607f0f0 の [run 48753051752](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48753051752) で取得。body-parser 2.3.0 (high) と qs 6.16.0 (moderate) を両サービスで検出。診断CIはmainへ統合していない。修正可の結果だが更新・再監査は未実施。問題は [Issue #21](https://github.com/Sarajevo001/xo-code-busters/issues/21) で管理し、一般系の本文解析に関係するため先に解消する。VPSの新配置適用、C-1005実機検証は未実施。
+- 今回の証跡追記とロードマップの現行コマンド表記訂正は文書変更のみ。実行テストの対象は上記SHAであり、この文書追記コミットに過去のCI成功を付け替えない。

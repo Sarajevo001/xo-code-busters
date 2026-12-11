@@ -76,3 +76,7 @@ main `e40fd120ff6415437a6e1a8440d868bb4acee389` のVPS実行はGit同期成功�
 - demo.sarajevo.jp: /, /oop-rpg-workshop/, /timer/
 
 一般系・管理系OS主体分離の完了条件を満たした。DB導入、専用データ・秘密情報の相互アクセス拒否、実機マウントの直接確認、OS再起動・復旧・全機能回帰は対象外または未確認。npm auditは各サービス中1件・高1件の継続課題。旧版の自己更新に一時PATH補完を使用したため、修正版の通常PATHでの実機再実行は次回通常デプロイ時に確認する（CI検証済み）。記録更新のみの再デプロイは不要。
+
+## 2026-12-11 GitHub検証結果と残る適用条件
+
+新配置・配備SHA照合・CI変更の実行検証対象は `8142a3dffdb5d3ed30044ed7c325d4a084be16aa`。mainの[デプロイCI 48752697770](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697770)・[画面CI 48752697733](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697733) は成功。詳細は[配置・配備設計の検証記録](../docs/decisions/application-layout-2026-12-11.md#6-github反映検証結果2026-12-11)。この記録追記は実行テスト対象外であり、VPSへの新配置配備を示さない。Issue #21のnpm依存脆弱性の修正・再監査・CI合格、配備承認及び対象SHA照合を先行し、実機の公開安全性（#15）を検証する。
