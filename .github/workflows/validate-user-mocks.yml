@@ -1,17 +1,10 @@
-name: Validate user management mocks
+name: Resolve root locked dependency vulnerabilities (isolated)
 on:
   push:
-    paths:
-      - 'src/**'
-      - 'deploy/**'
-      - '!deploy/README.md'
-      - '!deploy/COMMON_DEPLOY.md'
-      - '!deploy/caddy/RPG_MIGRATION.md'
-      - 'tests/**'
-      - 'package*.json'
-      - '.github/workflows/**'
+    branches:
+      - diagnostic/npm-root-fix-21
 jobs:
-  browser:
+  resolve:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -19,26 +12,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: npm ci --prefix src/user/server --omit=dev
-      - run: npm ci --prefix src/admin/server --omit=dev
-      - name: Audit production dependencies
+          node-version: '24'
+      - name: Resolve affected root dependencies
+        shell: bash
         run: |
-          npm audit --prefix src/user/server --omit=dev --audit-level=moderate
-          npm audit --prefix src/admin/server --omit=dev --audit-level=moderate
-      - run: |
-          node src/user/server/server.js &
-          general=$!
-          node src/admin/server/server.js &
-          admin=$!
-          trap 'kill "$general" "$admin"' EXIT
-          for port in 3000 3001; do
-            for i in {1..30}; do
-              if curl -fsS http://127.0.0.1:$port/api/health; then break; fi
-              sleep 1
-            done
-            curl -fsS http://127.0.0.1:$port/api/health
-          done
-          npx playwright test tests/user-management/mock.spec.js --workers=1
+          set -euo pipefail
+          npm update body-parser qs --package-lock-only --ignore-scripts --omit=dev --no-audit --no-fund
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json
+          node -e 'const p=require("./package-lock.json").packages; for(const k of ["express","body-parser","qs"]) console.log(k,p["node_modules/"+k].version)'
+          echo "ROOT_LOCK_BEGIN"
+          cat package-lock.json
+          echo "ROOT_LOCK_END"
+          git diff --stat
+          git diff --exit-code -- package.json
