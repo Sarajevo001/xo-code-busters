@@ -1,6 +1,6 @@
 # XO-Code Busters 開発ロードマップ
 
-最終更新：2026-12-10
+最終更新：2026-12-11
 
 ## 1. 目的
 
@@ -65,14 +65,14 @@ Web アプリケーションとして設定画面、メンテナンス画面、�
 Ubuntu 開発環境
    ↓ Git commit / push
 GitHub
-   ↓ VPS 側で git pull、サービス再起動等
+   ↓ VPS 側で承認済みSHAを指定して共通デプロイ
 KAGOYA VPS（Debian）
    ├─ Caddy（HTTPS / Reverse Proxy）
    ├─ 一般ユーザー Express（127.0.0.1:3000、systemd 管理）
        ├─ /api/health、/api/hello
-       ├─ /apps/* → src/public/apps
+       ├─ /apps/* → src/user/public/apps
        ├─ /client/mock.html → 一般ユーザーモック
-       └─ その他の静的ファイル → src/public
+       └─ その他の静的ファイル → src/user/public
    ├─ 管理者 Express（127.0.0.1:3001、systemd 管理）
    └─ 講座・デモ静的配信
 ```
@@ -100,25 +100,26 @@ KAGOYA VPS（Debian）
 
 ```text
 xo-code-busters/
+├── src/
+│   ├── user/
+│   │   ├── public/   # 一般系の公開資材、apps/、client/mock.html
+│   │   └── server/   # 一般系Express/API
+│   ├── admin/
+│   │   ├── public/   # 管理者系の公開資材
+│   │   └── server/   # 管理者系Express/API
+│   ├── shared/       # サーバー側共通基盤
+│   └── demo/public/  # 講座共通玄関
+├── tests/
+├── deploy/           # 専用テストを含む
 ├── docs/
-│   ├── overview/
-│   │   ├── roadmap.md
-│   │   └── roadmap-changelog.md
-│   └── ...
-└── src/
-    ├── public/   # 静的公開対象（メイン画面、apps/以下の個別アプリ）
-    ├── client/   # 一般ユーザーモック（明示ルートで配信）
-    ├── server/        # 既存一般ユーザー Express / API
-    ├── admin-client/  # 管理者画面モック
-    ├── admin-server/  # 管理者 Express（独立稼働）
-    └── shared/        # サーバー側共通ライブラリ骨組み
+└── standards/
 ```
 
-個別アプリは `src/public/apps` に配置し、公開対象を `src/public` に集約しています。
+配置改訂は[設計判断記録](../decisions/application-layout-2026-12-11.md)を参照。新配置のVPS適用と公開安全性検証は別途実施する。個別アプリは `src/user/public/apps` に配置する。
 
 ## 7. 公開・セキュリティ方針
 
-既存一般ユーザーExpressの静的配信対象は、`src/public` に限定します。`src/client/mock.html` は明示ルートで配信します。認証・アクセス制御は未実装です。管理者Expressは画面・必要な静的資材・ヘルスチェックのみ配信し、実管理APIは公開しません。`src/server`、`docs`、`.git`、秘密情報等は直接公開しません。ユーザー入力をファイルパスとして無制限に利用しない等の基本方針を維持し、詳細なセキュリティ設計は機能要件に応じて定義します。
+一般ユーザーExpressの静的配信対象は、`src/user/public` に限定します。`/client/mock.html` はその配下の資材を明示ルートで配信します。認証・アクセス制御は未実装です。管理者Expressは画面・必要な静的資材・ヘルスチェックのみ配信し、実管理APIは公開しません。`src/user/server`、`src/admin/server`、`src/shared`、`docs`、`.git`、秘密情報、他アプリ専用資材等は直接公開しません。ユーザー入力をファイルパスとして無制限に利用しない等の基本方針を維持し、詳細なセキュリティ設計は機能要件に応じて定義します。
 
 ### 2026-11-29 決定方針
 

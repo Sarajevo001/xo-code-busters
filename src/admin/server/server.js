@@ -8,7 +8,7 @@ app.disable("x-powered-by");
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "admin" }));
 // Only explicitly listed mock resources are public; management APIs remain unavailable.
 for (const [route, file] of [["/", "index.html"], ["/app.js", "app.js"], ["/styles.css", "styles.css"]]) {
-    app.get(route, (_req, res) => res.sendFile(path.join(__dirname, "../admin-client", file)));
+  app.get(route, (_req, res) => res.sendFile(path.join(__dirname, '../public', file)));
 }
 app.use((_req, res) => res.status(503).json({ error: "Admin service not yet available" }));
 app.listen(port, host, () => console.log("Admin server listening on " + host + ":" + port));

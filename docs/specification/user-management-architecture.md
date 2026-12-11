@@ -1,6 +1,6 @@
 # ユーザー管理 システム構成設計（段階的実装）
 
-最終更新：2026-12-10（DB製品の正式採用を反映。一般系・管理系OS実行主体は2026-11-30実機確認済み）
+最終更新：2026-12-11（アプリケーション単位の構成改訂。DB製品は正式採用済み、一般系・管理系OS実行主体は2026-11-30実機確認済み。新配置のVPS適用・検証は別工程）
 
 ## 1. 論理構成
 
@@ -16,17 +16,24 @@
 
 ```text
 src/
-  public/         # 公開静的ファイル（トップページ、apps/、js/）
-  client/         # 一般ユーザー画面モック（明示ルートで配信）
-  server/         # 既存一般ユーザーExpress/API
-  admin-client/   # 管理者画面モック
-  admin-server/   # 独立Express骨組み
-  shared/         # 両サーバーの共通ライブラリ
+  user/           # 一般ユーザー向けアプリ
+    public/       # トップ、apps/、js/、client/mock.html
+    server/       # 一般系Express/APIと依存定義
+  admin/          # 管理者向けアプリ
+    public/       # 管理者モックの公開資材のみ
+    server/       # 独立Express/APIと依存定義
+  demo/
+    public/       # 講座共通玄関（demo.sarajevo.jpの / のみ）
+  shared/         # サーバー側共通ライブラリ
     db/ logging/ errors/ config/ utils/
+tests/            # アプリ検証
 deploy/
-  caddy/          # 稼働設定
+  caddy/          # 公開設定
   systemd/        # 一般・管理者サービス定義
+  tests/          # デプロイ専用検証
 ```
+
+独立配備・責務・公開境界を根拠にアプリケーション単位でルートを設ける。一般系と管理系の公開資材を別ルートに限定し、講座玄関は独立させる。公開URL、ポート、実行主体、機能は変更しない。DBパッケージの物理配置は導入設計で定める。変更の判断・移行と検証条件は[配置・配備設計](../decisions/application-layout-2026-12-11.md)を参照。
 
 ## 3. 共通ライブラリ
 
@@ -36,7 +43,7 @@ DBアクセスの品質要求・選定条件は[共通DBアクセス基盤設計
 
 ## 4. 現在の管理者サーバー骨組み
 
-`src/admin-server/server.js` はデフォルトでループバックのポート3001を待ち受ける設計。GET `/api/health` と明示されたモック資材を配信し、その他はHTTP 503を返す。認証・認可・セッション・管理APIは未実装。モック公開時の起動確認済み。
+`src/admin/server/server.js` はデフォルトでループバックのポート3001を待ち受ける設計。GET `/api/health` と明示されたモック資材を配信し、その他はHTTP 503を返す。認証・認可・セッション・管理APIは未実装。モック公開時の起動確認済み。
 
 `deploy/systemd/xo-code-busters-admin.service` は既存デプロイの対象。旧 `deploy/caddy/admin.Caddyfile.draft` は現行mainで取得できない。Caddy・DNS・systemdの反映実績はロードマップ第8節を参照。
 

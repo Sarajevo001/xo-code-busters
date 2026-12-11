@@ -5,6 +5,11 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 XO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+EXPECTED_SHA="${XO_DEPLOY_EXPECTED_SHA:-}"
+if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  printf 'ERROR: set XO_DEPLOY_EXPECTED_SHA to the approved full deployment commit SHA.\n' >&2
+  exit 1
+fi
 PROJECTS="$SCRIPT_DIR/projects.json"
 DEPLOYER="$SCRIPT_DIR/deploy_projects.py"
 
@@ -41,12 +46,22 @@ if [[ "${XO_DEPLOY_SELF_UPDATED:-}" != "1" ]]; then
     *) printf 'ERROR: unexpected XO origin: %s\n' "$origin" >&2; exit 1 ;;
   esac
   git -C "$XO_ROOT" fetch --no-tags origin main
+  if [[ "$(git -C "$XO_ROOT" rev-parse FETCH_HEAD)" != "$EXPECTED_SHA" ]]; then
+    printf 'ERROR: main differs from approved deployment SHA; stop before updating checkout.\n' >&2
+    exit 1
+  fi
   # GitHub main is authoritative; preserve untracked files and non-Git data.
   git -C "$XO_ROOT" reset --hard FETCH_HEAD
   # Restart from the updated file; avoid running a mix of old/new scripts.
   export XO_DEPLOY_SELF_UPDATED=1
   exec bash "$XO_ROOT/deploy/deploy.sh"
 fi
+
+if [[ "$(git -C "$XO_ROOT" rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+  printf 'ERROR: checkout differs from approved deployment SHA; stop before service updates.\n' >&2
+  exit 1
+fi
+printf 'XO deployment target: %s\n' "$EXPECTED_SHA"
 
 if [[ ! -f "$PROJECTS" || ! -f "$DEPLOYER" ]]; then
   printf 'ERROR: missing deployment configuration or implementation.\n' >&2

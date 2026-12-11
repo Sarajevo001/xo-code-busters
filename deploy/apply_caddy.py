@@ -9,7 +9,7 @@ import deploy_projects as projects
 
 HEADER = "# Managed by XO-Code Busters deploy. Do not edit on the server.\n"
 LIVE = Path("/etc/caddy/Caddyfile")
-PORTAL = Path(__file__).resolve().parents[1] / "src" / "public" / "demo-portal"
+PORTAL = Path(__file__).resolve().parents[1] / "src" / "demo" / "public"
 PORTAL_HOST = "demo.sarajevo.jp"
 PORTAL_TARGET = "/oop-rpg-workshop/"
 

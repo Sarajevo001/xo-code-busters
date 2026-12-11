@@ -95,7 +95,7 @@ deploy_service() (
   done
   false
 )
-deploy_user() { deploy_service src/server xo-code-busters.service 3000 /client/mock.html xo-code-busters; }
-deploy_admin() { deploy_service src/admin-server xo-code-busters-admin.service 3001 / xo-code-busters-admin; }
+deploy_user() { deploy_service src/user/server xo-code-busters.service 3000 /client/mock.html xo-code-busters; }
+deploy_admin() { deploy_service src/admin/server xo-code-busters-admin.service 3001 / xo-code-busters-admin; }
 deploy_user
 deploy_admin

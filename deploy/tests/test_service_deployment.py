@@ -39,7 +39,13 @@ id)
     else exit 2; fi;;
 git)
     case "$3" in
-    rev-parse) echo "$DEPLOY_ROOT";;
+    rev-parse)
+        case "$4" in
+        --show-toplevel) echo "$DEPLOY_ROOT";;
+        FETCH_HEAD) echo "${FETCHED_SHA:-$XO_DEPLOY_EXPECTED_SHA}";;
+        HEAD) echo "$XO_DEPLOY_EXPECTED_SHA";;
+        *) exit 2;;
+        esac;;
     branch) echo main;;
     remote) echo https://github.com/Sarajevo001/xo-code-busters;;
     fetch|reset) ;;
@@ -100,8 +106,8 @@ class ServiceDeploymentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(lines.index("restart xo-code-busters.service"),
                         lines.index("restart xo-code-busters-admin.service"))
-        self.assertIn("/src/server ci --omit=dev", lines)
-        self.assertIn("/src/admin-server ci --omit=dev", lines)
+        self.assertIn("/src/user/server ci --omit=dev", lines)
+        self.assertIn("/src/admin/server ci --omit=dev", lines)
         self.assertIn("sudo " + str(ROOT) + " -u xo-code-busters-admin test -r", lines)
         self.assertIn("GID=202", result.stdout)
         result, lines = self.execute(FAIL_USER="1")
@@ -135,7 +141,7 @@ class ServiceDeploymentTests(unittest.TestCase):
             shutil.copyfile(ROOT / "deploy" / name, root / "deploy" / name)
         for name in ("deploy_projects.py", "apply_caddy.py"):
             (root / "deploy" / name).touch()
-        for directory in ("src/server", "src/admin-server"):
+        for directory in ("src/user/server", "src/admin/server"):
             (root / directory).mkdir(parents=True)
         for name in ("bash", "dirname", "basename", "cut", "grep", "tr", "touch"):
             (self.path / name).symlink_to(shutil.which(name))
@@ -144,7 +150,7 @@ class ServiceDeploymentTests(unittest.TestCase):
             target.write_text(FAKE)
             target.chmod(0o755)
         env = dict(self.env, PATH=str(self.path), DEPLOY_ROOT=str(root),
-                   TMPDIR=str(self.path), MISSING_ADMIN="1")
+                   TMPDIR=str(self.path), MISSING_ADMIN="1", XO_DEPLOY_EXPECTED_SHA="a" * 40)
         env.pop("XO_DEPLOY_SELF_UPDATED")
         env.pop("XO_DEPLOY_LOCK_HELD")
         probe = subprocess.run(["/bin/bash", "-c",
@@ -161,6 +167,15 @@ class ServiceDeploymentTests(unittest.TestCase):
         self.assertIn("/usr/sbin/useradd --system", lines)
         self.assertIn("apply_caddy.py", lines)
         self.assertLess(lines.index("reset --hard FETCH_HEAD"), lines.index("groupadd --system"))
+        self.log.unlink(missing_ok=True)
+        result = subprocess.run(["/bin/bash", str(root / "deploy/deploy.sh")],
+                                env=dict(env, FETCHED_SHA="b" * 40), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("main differs from approved deployment SHA", result.stderr)
+        lines = self.log.read_text()
+        self.assertNotIn("reset --hard FETCH_HEAD", lines)
+        self.assertNotIn("systemctl", lines)
+        self.assertNotIn("apply_caddy.py", lines)
 
     def test_shared_uid_rejected(self):
         result, lines = self.execute(SHARED_UID="1")

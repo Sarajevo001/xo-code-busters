@@ -1,11 +1,12 @@
 const { test, expect } = require('@playwright/test');
 const base = 'http://127.0.0.1:3000';
 const admin = 'http://127.0.0.1:3001';
-const url = file => file === 'src/client/mock.html' ? base + '/client/mock.html' : admin + '/';
+const generalMockUrl = base + '/client/mock.html';
+const adminMockUrl = admin + '/';
 test('general user registration, validation, settings and logout', async ({page}) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(url('src/client/mock.html'));
+  await page.goto(generalMockUrl);
   await page.getByRole('button',{name:'新規登録',exact:true}).click();
   await page.locator('[name=email]').fill('new@example.com');
   await page.locator('[name=name]').fill('   ');
@@ -34,7 +35,7 @@ test('general user registration, validation, settings and logout', async ({page}
 test('admin search, registration, edit, suspension and logout', async ({page}) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(url('src/admin-client/index.html'));
+  await page.goto(adminMockUrl);
   await page.locator('#admin-id').fill('admin');
   await page.locator('#admin-password').fill('example');
   await page.getByRole('button',{name:'ログイン（仮）'}).click();
@@ -64,7 +65,7 @@ test('admin search, registration, edit, suspension and logout', async ({page}) =
 });
 
 test('general user invalid registration and test login', async ({page}) => {
-  await page.goto(url('src/client/mock.html'));
+  await page.goto(generalMockUrl);
   await page.getByRole('button',{name:'ログイン',exact:true}).click();
   await page.getByRole('button',{name:'テストユーザーでログイン'}).click();
   await expect(page.getByRole('heading')).toContainText('テストユーザー');
@@ -80,7 +81,7 @@ test('general user invalid registration and test login', async ({page}) => {
   }
 });
 test('admin invalid registration and reset on reload', async ({page}) => {
-  await page.goto(url('src/admin-client/index.html'));
+  await page.goto(adminMockUrl);
   await page.locator('#admin-id').fill('admin');
   await page.locator('#admin-password').fill('example');
   await page.getByRole('button',{name:'ログイン（仮）'}).click();
@@ -98,7 +99,7 @@ test('admin invalid registration and reset on reload', async ({page}) => {
 });
 
 test('admin navigation visibility follows login state', async ({page}) => {
-  await page.goto(url('src/admin-client/index.html'));
+  await page.goto(adminMockUrl);
   await expect(page.locator('nav')).toBeHidden();
   await page.locator('#admin-id').fill('admin');
   await page.locator('#admin-password').fill('example');
@@ -109,7 +110,13 @@ test('admin navigation visibility follows login state', async ({page}) => {
 });
 
 test('independent servers expose only intended resources', async ({request}) => {
-  for (const route of ['/docs/overview/roadmap.md','/.git/config','/src/server/server.js','/admin-server/server.js']) {
+  const privateRoutes = [
+    '/docs/overview/roadmap.md', '/.git/config', '/src/user/server/server.js',
+    '/src/admin/server/server.js', '/src/shared/README.md', '/src/admin/README.md',
+    '/server/server.js', '/server/package-lock.json', '/deploy/deploy.sh',
+    '/src/admin/public/app.js', '/src/demo/public/index.html', '/admin-server/server.js'
+  ];
+  for (const route of privateRoutes) {
     expect((await request.get(base + route)).status()).toBe(404);
     expect((await request.get(admin + route)).status()).toBe(503);
   }
@@ -120,4 +127,14 @@ test('independent servers expose only intended resources', async ({request}) => 
   expect((await request.get(admin + '/api/health')).status()).toBe(200);
   expect((await request.get(base + '/apps/bird-shoot/')).status()).toBe(200);
   expect((await request.get(base + '/apps/drawing/')).status()).toBe(200);
+  expect((await request.get(base + '/client/mock.html')).status()).toBe(200);
+  expect((await request.get(base + '/js/user-mock.js')).status()).toBe(200);
+  expect((await request.get(admin + '/app.js')).status()).toBe(200);
+  expect((await request.get(admin + '/styles.css')).status()).toBe(200);
+  expect((await request.get(base + '/app.js')).status()).toBe(404);
+  expect((await request.get(base + '/styles.css')).status()).toBe(404);
+  expect((await request.get(base + '/demo-portal/index.html')).status()).toBe(404);
+  expect((await request.get(admin + '/client/mock.html')).status()).toBe(503);
+  expect((await request.get(admin + '/js/user-mock.js')).status()).toBe(503);
+  expect((await request.get(admin + '/apps/bird-shoot/')).status()).toBe(503);
 });

@@ -2,14 +2,14 @@ name: Validate user management mocks
 on:
   push:
     paths:
+      - 'src/**'
       - 'deploy/**'
-      - 'src/server/**'
-      - 'src/admin-server/**'
-      - 'src/client/**'
-      - 'src/public/js/user-mock.js'
-      - 'src/admin-client/**'
-      - 'tests/user-management/**'
-      - '.github/workflows/validate-user-mocks.yml'
+      - '!deploy/README.md'
+      - '!deploy/COMMON_DEPLOY.md'
+      - '!deploy/caddy/RPG_MIGRATION.md'
+      - 'tests/**'
+      - 'package*.json'
+      - '.github/workflows/**'
 jobs:
   browser:
     runs-on: ubuntu-24.04
@@ -22,12 +22,12 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: npm ci --prefix src/server --omit=dev
-      - run: npm ci --prefix src/admin-server --omit=dev
+      - run: npm ci --prefix src/user/server --omit=dev
+      - run: npm ci --prefix src/admin/server --omit=dev
       - run: |
-          node src/server/server.js &
+          node src/user/server/server.js &
           general=$!
-          node src/admin-server/server.js &
+          node src/admin/server/server.js &
           admin=$!
           trap 'kill "$general" "$admin"' EXIT
           for port in 3000 3001; do

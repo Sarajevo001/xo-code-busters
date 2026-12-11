@@ -14,7 +14,7 @@ app.post("/api/hello", (req, res) => {
     res.json({ message: `Hello, ${req.body.name}` });
 });
 
-app.get("/client/mock.html", (_req, res) => res.sendFile(path.join(__dirname, "../client/mock.html")));
+app.get('/client/mock.html', (_req, res) => res.sendFile(path.join(__dirname, '../public/client/mock.html')));
 
 app.use("/apps", express.static(
     path.join(__dirname, "../public/apps")

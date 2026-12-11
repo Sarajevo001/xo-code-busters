@@ -6,11 +6,11 @@ After=network.target
 Type=simple
 User=xo-code-busters-admin
 Group=xo-code-busters-admin
-WorkingDirectory=/srv/GitHub/Sarajevo001/xo-code-busters/src/admin-server
+WorkingDirectory=/srv/GitHub/Sarajevo001/xo-code-busters/src/admin/server
 Environment=NODE_ENV=production
 Environment=ADMIN_HOST=127.0.0.1
 Environment=ADMIN_PORT=3001
-ExecStart=/usr/bin/node /srv/GitHub/Sarajevo001/xo-code-busters/src/admin-server/server.js
+ExecStart=/usr/bin/node /srv/GitHub/Sarajevo001/xo-code-busters/src/admin/server/server.js
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true

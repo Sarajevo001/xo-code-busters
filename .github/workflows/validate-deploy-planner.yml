@@ -3,12 +3,24 @@ name: Validate common static publication planner
 on:
   push:
     paths:
+      - 'src/**'
       - 'deploy/**'
-      - '.github/workflows/validate-deploy-planner.yml'
+      - '!deploy/README.md'
+      - '!deploy/COMMON_DEPLOY.md'
+      - '!deploy/caddy/RPG_MIGRATION.md'
+      - 'tests/**'
+      - 'package*.json'
+      - '.github/workflows/**'
   pull_request:
     paths:
+      - 'src/**'
       - 'deploy/**'
-      - '.github/workflows/validate-deploy-planner.yml'
+      - '!deploy/README.md'
+      - '!deploy/COMMON_DEPLOY.md'
+      - '!deploy/caddy/RPG_MIGRATION.md'
+      - 'tests/**'
+      - 'package*.json'
+      - '.github/workflows/**'
 
 jobs:
   unittest:

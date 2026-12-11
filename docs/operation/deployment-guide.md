@@ -1,10 +1,10 @@
 # XO-Code Busters デプロイ・運用手順書
 
-## 現行手順（2026-11-30実装反映）
+## 現行手順（2026-12-11配置改訂、VPS適用前）
 
-静的コンテンツ・登録講座・Caddy設定の更新は `cd /srv/GitHub/Sarajevo001/xo-code-busters` の後に `bash deploy/deploy.sh` を実行する。公開先は `deploy/projects.json`、公開対象は各講座の `deploy.json`、Caddy設定は `deploy/apply_caddy.py` が管理する。旧Caddyfileを直接コピーしない。2026-11-29以降、一般・管理者Expressの依存関係・systemd・再起動も共通窓口内の内部処理で実施する。2026-11-30のOS主体分離では既存一般系アカウントを維持し、管理系専用アカウントを不足時に作成する。DBの postgres はDB導入時に作成する。2026-11-30、一般系・管理系の実機分離・保護設定と公開HTTPS応答を確認し、今回の工程を完了した。詳細は [現行デプロイ手順](../../deploy/README.md) と [共通デプロイ](../../deploy/COMMON_DEPLOY.md) を参照。
+静的コンテンツ・登録講座・Caddy設定の更新は `cd /srv/GitHub/Sarajevo001/xo-code-busters` の後に `XO_DEPLOY_EXPECTED_SHA='<承認済み完全SHA>' bash deploy/deploy.sh` を実行する。承認・CIの判定は現行デプロイ手順を参照する。公開先は `deploy/projects.json`、公開対象は各講座の `deploy.json`、Caddy設定は `deploy/apply_caddy.py` が管理する。旧Caddyfileを直接コピーしない。2026-11-29以降、一般・管理者Expressの依存関係・systemd・再起動も共通窓口内の内部処理で実施する。2026-11-30のOS主体分離では既存一般系アカウントを維持し、管理系専用アカウントを不足時に作成する。DBの postgres はDB導入時に作成する。2026-11-30、一般系・管理系の実機分離・保護設定と公開HTTPS応答を確認し、今回の工程を完了した。詳細は [現行デプロイ手順](../../deploy/README.md) と [共通デプロイ](../../deploy/COMMON_DEPLOY.md) を参照。
 
-以下の第1〜9節は初期構築・移行前の記録を含む。特にCaddy適用保留、共通機構未実装、旧コピー先に関する記述は当時の状態であり、現行の共通デプロイ手順として実行しない。
+現行のソース構成は一般系 `src/user/{public,server}`、管理系 `src/admin/{public,server}`、講座玄関 `src/demo/public`。VPSの新配置は未確認。以下の第1〜9節は初期構築・移行前の記録を含む。旧 `src/server` 等のパスや直接git pullは現行手順として使用しない。特にCaddy適用保留、共通機構未実装、旧コピー先に関する記述は当時の状態であり、現行の共通デプロイ手順として実行しない。
 
 - 作成日：2026-10-17
 - 対象：`https://sarajevo.jp`

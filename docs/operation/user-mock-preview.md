@@ -4,11 +4,11 @@
 
 ## VPS反映（承認後）
 
-共通デプロイを一度実行する。Git同期、講座更新、一般・管理者Expressの独立した更新処理、Caddy適用の順に実行する。DNSの admin.sarajevo.jp がVPSを指すこと、sudo権限を事前確認する。
+[現行デプロイ手順](../../deploy/README.md) に従って対象SHAを検証・承認した上で共通デプロイを一度実行する。Git同期、講座更新、一般・管理者Expressの独立した更新処理、Caddy適用の順に実行する。DNSの admin.sarajevo.jp がVPSを指すこと、sudo権限を事前確認する。
 
 ```bash
 cd /srv/GitHub/Sarajevo001/xo-code-busters
-bash deploy/deploy.sh
+XO_DEPLOY_EXPECTED_SHA='<承認済み完全SHA>' bash deploy/deploy.sh
 ```
 
 共通デプロイは追跡ファイルを上書きする。全工程は原子的ではない。Expressのローカル確認成功後にCaddyを適用する。個別デプロイの外部コマンドは未提供。異常時は追加操作を止め、ログとユニットのバックアップを確認する。管理者サービスの自動復旧は未保証。
