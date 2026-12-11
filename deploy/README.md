@@ -30,7 +30,7 @@ deploy/deploy-xo.sh は共通窓口から呼び出される内部処理であり
 - 失敗：不正な実行主体、アクセス・起動・応答の異常、設定不一致。後続適用を止めて原因を確認する。
 - 判定不能：実機・権限・通信・証跡不足で観測できない。CIの模擬コマンド試験や使い捨てランナーでの実行はVPS実機成功とみなさない。
 
-一般系・管理系のVPS実機でのOS主体分離は確認済み。DB側の実行主体、専用データ権限、接続ロールはDB導入工程で確認する。依存関係監査警告は既存の保留事項であり、今回のOS主体分離の範囲外。
+一般系・管理系のVPS実機でのOS主体分離は確認済み。DB側の実行主体、専用データ権限、接続ロールはDB導入工程で確認する。OS主体分離時の依存関係監査警告は当時の範囲外。2026-12-11にGitHub上で修正・再監査・CI検証済み。VPSへの修正版適用は未実施。
 
 詳細は [共通デプロイ](COMMON_DEPLOY.md) と [システム構成設計](../docs/specification/user-management-architecture.md) を参照。
 
@@ -79,4 +79,10 @@ main `e40fd120ff6415437a6e1a8440d868bb4acee389` のVPS実行はGit同期成功�
 
 ## 2026-12-11 GitHub検証結果と残る適用条件
 
-新配置・配備SHA照合・CI変更の実行検証対象は `8142a3dffdb5d3ed30044ed7c325d4a084be16aa`。mainの[デプロイCI 48752697770](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697770)・[画面CI 48752697733](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697733) は成功。詳細は[配置・配備設計の検証記録](../docs/decisions/application-layout-2026-12-11.md#6-github反映検証結果2026-12-11)。この記録追記は実行テスト対象外であり、VPSへの新配置配備を示さない。Issue #21のnpm依存脆弱性の修正・再監査・CI合格、配備承認及び対象SHA照合を先行し、実機の公開安全性（#15）を検証する。
+新配置・配備SHA照合・CI変更の実行検証対象は `8142a3dffdb5d3ed30044ed7c325d4a084be16aa`。mainの[デプロイCI 48752697770](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697770)・[画面CI 48752697733](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697733) は成功。詳細は[配置・配備設計の検証記録](../docs/decisions/application-layout-2026-12-11.md#6-github反映検証結果2026-12-11)。この記録追記は実行テスト対象外であり、VPSへの新配置配備を示さない。Issue #21のnpm依存脆弱性は下記のGitHub検証で解消。VPSにはまだ修正版を適用していない。配備承認・対象SHA照合後に適用し、実機の公開安全性（#15）を検証する。
+
+## 2026-12-11 npm依存脆弱性の修正・再検証
+
+Issue #21のbody-parser 2.3.0（high）を2.4.0、qs 6.16.0（moderate）を6.17.2へ更新。一般系・管理系とルートの3つのpackage-lock.jsonをnpmの通常の依存解決で更新し、対象2パッケージ以外のバージョン・package.json・アプリ実装は維持。Node.js 24の診断用ランナーでnpm ciとnpm audit --omit=devに成功（診断run 48757819678、48758453561）。ロック形式v2のルートはpackagesとdependenciesの双方を照合。診断用CIはmainへ統合しない。
+
+修正対象SHA `83cd369c6201f19e88a283f10efd7b53a83718ba`。一般系・管理系の先行修正 d903328e77523b1858641ed5ebafc730458f2349 の作業ブランチ・main CI成功（48758012100、48758012421、48758219914、48758219776）。ルート側を含む最終修正の作業ブランチCI 48758678330、48758678339及びmainの[デプロイCI 48758878596](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48758878596)・[画面/API・監査CI 48758878598](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48758878598) はすべて同一対象SHAで成功。単体13、結合24、画面/API7、実systemd起動・再実行と主体分離を確認。追加したJSON APIテストで正常応答、不正JSONのHTTP 400、後続health成功を確認。3つの依存ロックのnpm監査結果は各0件。CIの中重要度以上を失敗とする監査ゲートを追加。これは監査時点で既知のnpm脆弱性に対する結果であり、あらゆる脆弱性の不存在を意味しない。VPS上の修正版導入・稼働・公開安全性は未確認。GitHub修正後の実機配備を次工程とする。

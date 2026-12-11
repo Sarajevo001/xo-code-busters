@@ -115,7 +115,7 @@ xo-code-busters/
 └── standards/
 ```
 
-配置改訂は[設計判断記録](../decisions/application-layout-2026-12-11.md)を参照。GitHub反映と対象SHAのCIは合格。新配置のVPS適用と公開安全性検証（#15）は未完了。npm依存のDoS脆弱性（#21）を解消してから配備に進む。個別アプリは `src/user/public/apps` に配置する。
+配置改訂は[設計判断記録](../decisions/application-layout-2026-12-11.md)を参照。GitHub反映と対象SHAのCIは合格。新配置のVPS適用と公開安全性検証（#15）は未完了。npm依存のDoS脆弱性（#21）は修正版への更新・再監査・CI合格を確認済み（実機配備は未実施）。配備承認・対象SHA照合後に新配置を適用する。個別アプリは `src/user/public/apps` に配置する。
 
 ## 7. 公開・セキュリティ方針
 

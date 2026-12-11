@@ -56,3 +56,7 @@ CIは対象コミット毎の必要な全テスト。VPSの検証は今回変更
 - 作業ブランチ CI [48752481316](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752481316)、[48752481424](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752481424) とmain CI [48752697770](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697770)、[48752697733](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48752697733) は対象同一SHAですべて成功。単体13・結合24・画面6、SHA不一致時の停止、実systemd初回と再実行、両サービスの実効UID/GID、Git作業ツリーのro、公開境界テストを確認した。Ubuntu CIランナーでの実績でありVPS実機の合格ではない。
 - CI警告の詳細は診断専用ブランチ c5809ca9b1d0f120b92e57dfae554cc11607f0f0 の [run 48753051752](https://github.com/Sarajevo001/xo-code-busters/actions/runs/48753051752) で取得。body-parser 2.3.0 (high) と qs 6.16.0 (moderate) を両サービスで検出。診断CIはmainへ統合していない。修正可の結果だが更新・再監査は未実施。問題は [Issue #21](https://github.com/Sarajevo001/xo-code-busters/issues/21) で管理し、一般系の本文解析に関係するため先に解消する。VPSの新配置適用、C-1005実機検証は未実施。
 - 今回の証跡追記とロードマップの現行コマンド表記訂正は文書変更のみ。実行テストの対象は上記SHAであり、この文書追記コミットに過去のCI成功を付け替えない。
+
+## 7. 後続の脆弱性修正（2026-12-11）
+
+第6節の未実施事項のうちIssue #21のnpm依存脆弱性については修正版への更新・再監査・回帰CI・main統合後の検証が完了した。詳細は[デプロイ手順の検証記録](../../deploy/README.md#2026-12-11-npm依存脆弱性の修正再検証)を参照。第5・6節は配置改訂時点の履歴として維持する。VPSの新配置・修正版配備及び#15実機検証は未実施。
