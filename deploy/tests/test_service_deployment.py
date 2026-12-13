@@ -42,13 +42,14 @@ git)
     rev-parse)
         case "$4" in
         --show-toplevel) echo "$DEPLOY_ROOT";;
-        FETCH_HEAD) echo "${FETCHED_SHA:-$XO_DEPLOY_EXPECTED_SHA}";;
-        HEAD) echo "$XO_DEPLOY_EXPECTED_SHA";;
+        FETCH_HEAD) echo "$FETCHED_SHA";;
+        HEAD) echo "${CHECKOUT_SHA:-$FETCHED_SHA}";;
         *) exit 2;;
         esac;;
     branch) echo main;;
     remote) echo https://github.com/Sarajevo001/xo-code-busters;;
-    fetch|reset) ;;
+    fetch) if [[ "$FAIL_FETCH" == 1 ]]; then exit 1; fi;;
+    reset) ;;
     *) exit 2;;
     esac;;
 sudo)
@@ -150,7 +151,10 @@ class ServiceDeploymentTests(unittest.TestCase):
             target.write_text(FAKE)
             target.chmod(0o755)
         env = dict(self.env, PATH=str(self.path), DEPLOY_ROOT=str(root),
-                   TMPDIR=str(self.path), MISSING_ADMIN="1", XO_DEPLOY_EXPECTED_SHA="a" * 40)
+                   TMPDIR=str(self.path), MISSING_ADMIN="1", FETCHED_SHA="a" * 40)
+        env.pop("XO_DEPLOY_EXPECTED_SHA", None)
+        env.pop("XO_DEPLOY_TARGET_SHA", None)
+        env.pop("CHECKOUT_SHA", None)
         env.pop("XO_DEPLOY_SELF_UPDATED")
         env.pop("XO_DEPLOY_LOCK_HELD")
         probe = subprocess.run(["/bin/bash", "-c",
@@ -162,20 +166,43 @@ class ServiceDeploymentTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         lines = self.log.read_text()
         self.assertIn("fetch --no-tags origin main", lines)
-        self.assertIn("reset --hard FETCH_HEAD", lines)
+        self.assertIn("reset --hard " + "a" * 40, lines)
+        self.assertIn("XO deployment target: " + "a" * 40, result.stdout)
+        self.assertEqual(lines.count("fetch --no-tags origin main"), 1)
+        self.assertEqual(lines.count("rev-parse FETCH_HEAD"), 1)
         self.assertIn("/usr/sbin/groupadd --system", lines)
         self.assertIn("/usr/sbin/useradd --system", lines)
         self.assertIn("apply_caddy.py", lines)
-        self.assertLess(lines.index("reset --hard FETCH_HEAD"), lines.index("groupadd --system"))
+        self.assertLess(lines.index("reset --hard " + "a" * 40), lines.index("groupadd --system"))
         self.log.unlink(missing_ok=True)
         result = subprocess.run(["/bin/bash", str(root / "deploy/deploy.sh")],
-                                env=dict(env, FETCHED_SHA="b" * 40), capture_output=True, text=True)
+                                env=dict(env, FAIL_FETCH="1"), capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("main differs from approved deployment SHA", result.stderr)
         lines = self.log.read_text()
-        self.assertNotIn("reset --hard FETCH_HEAD", lines)
+        self.assertNotIn("reset --hard", lines)
         self.assertNotIn("systemctl", lines)
         self.assertNotIn("apply_caddy.py", lines)
+
+        self.log.unlink(missing_ok=True)
+        result = subprocess.run(["/bin/bash", str(root / "deploy/deploy.sh")],
+                                env=dict(env, CHECKOUT_SHA="b" * 40), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("checkout differs from fetched deployment SHA", result.stderr)
+        lines = self.log.read_text()
+        self.assertIn("reset --hard " + "a" * 40, lines)
+        self.assertNotIn("systemctl", lines)
+        self.assertNotIn("apply_caddy.py", lines)
+
+        self.log.unlink(missing_ok=True)
+        result = subprocess.run(["/bin/bash", str(root / "deploy/deploy.sh")],
+                                env=dict(env, XO_DEPLOY_SELF_UPDATED="1", XO_DEPLOY_LOCK_HELD="1"),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("XO deployment target: " + "a" * 40, result.stdout)
+        lines = self.log.read_text()
+        self.assertNotIn("fetch --no-tags", lines)
+        self.assertNotIn("reset --hard", lines)
+        self.assertIn("apply_caddy.py", lines)
 
     def test_shared_uid_rejected(self):
         result, lines = self.execute(SHARED_UID="1")
