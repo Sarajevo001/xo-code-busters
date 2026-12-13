@@ -1,6 +1,6 @@
 # RPG migration: stage 4 (historical record)
 
-The following preparation and preconditions are historical, not the current deployment procedure. Use `bash deploy/deploy.sh` from the XO checkout; see [common deployment](../COMMON_DEPLOY.md).
+The following preparation and preconditions are historical, not the current deployment procedure. For current deployment, follow the approved-SHA procedure in [deployment README](../README.md).
 
 ## Confirmed inputs
 - Current live Caddyfile (provided by operator): `sarajevo.jp` reverse proxy to `127.0.0.1:3000`, `demo.sarajevo.jp` static root `/var/www/demo`.
