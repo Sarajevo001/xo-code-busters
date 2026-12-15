@@ -1,4 +1,6 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 const base = 'http://127.0.0.1:3000';
 const admin = 'http://127.0.0.1:3001';
 const generalMockUrl = base + '/client/mock.html';
@@ -149,4 +151,59 @@ test('general JSON API accepts valid requests and rejects invalid JSON', async (
   });
   expect(invalid.status()).toBe(400);
   expect((await request.get(base + '/api/health')).status()).toBe(200);
+});
+
+
+test('ESM general home page loads and sends JSON', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(base + '/');
+  await expect(page.locator('#message')).toHaveText('Server status: ok');
+  await page.locator('#name').fill('ESM');
+  await page.locator('#send').click();
+  await expect(page.locator('#result')).toHaveText('Hello, ESM');
+  expect(errors).toEqual([]);
+});
+
+test('ESM bird shoot loads all scenes and starts the game', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const script = await readFile(path.resolve('node_modules/phaser/dist/phaser.min.js'), 'utf8');
+  // Capture the actual game instance in the test only; no production global is added.
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/phaser/3.90.0/phaser.min.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: script + '\n;globalThis.Phaser.Game = class extends globalThis.Phaser.Game { constructor(config) { super(config); globalThis.__esmRegressionGame = this; } };'
+  }));
+  await page.goto(base + '/apps/bird-shoot/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => page.evaluate(() => globalThis.__esmRegressionGame?.scene?.isActive('Start') === true)).toBe(true);
+  await canvas.click({ position: { x: 360, y: 300 } });
+  await expect.poll(() => page.evaluate(() => globalThis.__esmRegressionGame.scene.isActive('Game'))).toBe(true);
+  expect(await page.evaluate(() => ['Start', 'Game', 'GameOver', 'Clear'].every(key => globalThis.__esmRegressionGame.scene.getScene(key) !== null))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('ESM drawing loads and local drawing and clearing work', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    path: path.resolve('node_modules/peerjs/dist/peerjs.min.js')
+  }));
+  await page.goto(base + '/apps/drawing/');
+  const canvas = page.locator('#canvas');
+  const pixel = () => canvas.evaluate(element => Array.from(element.getContext('2d').getImageData(400, 300, 1, 1).data));
+  await expect.poll(pixel).toEqual([255, 255, 255, 255]);
+  expect(await page.evaluate(() => typeof globalThis.Peer)).toBe('function');
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 3 / 4, box.y + box.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(pixel).toEqual([51, 51, 51, 255]);
+  await page.locator('#clear').click();
+  await expect.poll(pixel).toEqual([255, 255, 255, 255]);
+  expect(errors).toEqual([]);
 });

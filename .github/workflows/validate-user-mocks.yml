@@ -20,7 +20,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1 phaser@3.90.0 peerjs@1.5.5
+      - name: Check first-party JavaScript syntax
+        run: git ls-files -z '*.js' | xargs -0 -r -n 1 node --check
+      - name: Load shared ESM entry point
+        run: node --input-type=module -e "await import('./src/shared/index.js')"
       - run: npx playwright install --with-deps chromium
       - run: npm ci --prefix src/user/server --omit=dev
       - run: npm ci --prefix src/admin/server --omit=dev

@@ -1,4 +1,4 @@
-class ClearScene extends Phaser.Scene {
+export class ClearScene extends Phaser.Scene {
     constructor() {
         super('Clear');
     }

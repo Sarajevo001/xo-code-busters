@@ -1,5 +1,8 @@
-const express = require("express");
-const path = require("node:path");
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const directory = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -14,14 +17,14 @@ app.post("/api/hello", (req, res) => {
     res.json({ message: `Hello, ${req.body.name}` });
 });
 
-app.get('/client/mock.html', (_req, res) => res.sendFile(path.join(__dirname, '../public/client/mock.html')));
+app.get('/client/mock.html', (_req, res) => res.sendFile(path.join(directory, '../public/client/mock.html')));
 
 app.use("/apps", express.static(
-    path.join(__dirname, "../public/apps")
+    path.join(directory, "../public/apps")
 ));
 
 app.use(express.static(
-    path.join(__dirname, "../public")
+    path.join(directory, "../public")
 ));
 
 app.use((req, res) => {
